@@ -1,0 +1,56 @@
+PRACTICA 3 - INSTALACION DE ANSIBLE
+
+# --- Red Hat (controlador) ---
+sudo dnf install -y python3 python3-pip
+sudo python3 -m venv /opt/ansible-venv
+sudo /opt/ansible-venv/bin/pip install ansible pywinrm
+echo 'export PATH=/opt/ansible-venv/bin:$PATH' >> ~/.bashrc
+export PATH=/opt/ansible-venv/bin:$PATH
+ansible --version
+
+# --- Linux en DigitalOcean (ansible1) ---
+ssh root@IP_LINUX
+adduser --disabled-password --gecos "" ansible
+usermod -aG sudo ansible
+echo 'ansible ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/ansible
+chmod 440 /etc/sudoers.d/ansible
+mkdir -p /home/ansible/.ssh
+cp /root/.ssh/authorized_keys /home/ansible/.ssh/
+chown -R ansible:ansible /home/ansible/.ssh
+chmod 700 /home/ansible/.ssh
+chmod 600 /home/ansible/.ssh/authorized_keys
+exit
+ssh ansible@IP_LINUX "whoami; sudo whoami"
+
+# --- Windows 10 (ansible2), PowerShell como administrador ---
+$clave = Read-Host -AsSecureString "Clave para ansible"
+New-LocalUser -Name ansible -Password $clave -PasswordNeverExpires
+Add-LocalGroupMember -SID S-1-5-32-544 -Member ansible
+Set-NetConnectionProfile -NetworkCategory Private
+Enable-PSRemoting -Force
+New-ItemProperty -Path HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System -Name LocalAccountTokenFilterPolicy -Value 1 -PropertyType DWord -Force
+winrm enumerate winrm/config/listener
+
+# --- Inventario: sudo nano /etc/ansible/hosts ---
+[linux]
+ansible1 ansible_host=IP_LINUX
+
+[win]
+ansible2 ansible_host=IP_WIN
+
+[linux:vars]
+ansible_user=ansible
+ansible_ssh_private_key_file=~/.ssh/id_ed25519
+
+[win:vars]
+ansible_user=ansible
+ansible_password="{{ lookup('env','WIN_PASS') }}"
+ansible_connection=winrm
+ansible_port=5985
+ansible_winrm_transport=ntlm
+
+# --- Probar conexion ---
+read -s -p "Clave de Windows: " WIN_PASS; export WIN_PASS; echo
+ansible-inventory --graph
+ansible linux -m ping
+ansible win -m ansible.windows.win_ping

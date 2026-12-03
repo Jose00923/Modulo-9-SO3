@@ -1,0 +1,15 @@
+PRACTICA 4 - COMANDOS AD-HOC
+
+# Antes: crear nota.txt en el Escritorio del usuario ansible en Windows
+read -s -p "Clave de Windows: " WIN_PASS; export WIN_PASS; echo
+
+# Copiar el archivo del Escritorio a Documentos (ansible2)
+ansible ansible2 -m ansible.windows.win_copy -a 'src=C:/Users/ansible/Desktop/nota.txt dest=C:/Users/ansible/Documents/nota.txt remote_src=true'
+
+# Verificar
+ansible ansible2 -m ansible.windows.win_stat -a 'path=C:/Users/ansible/Documents/nota.txt'
+
+# Reiniciar la VM Linux (ansible1)
+ansible ansible1 -a "uptime -s"
+ansible ansible1 -b -m ansible.builtin.reboot
+ansible ansible1 -a "uptime -s"

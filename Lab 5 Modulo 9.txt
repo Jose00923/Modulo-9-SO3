@@ -1,0 +1,41 @@
+PRACTICA 5 - PLAYBOOKS
+
+mkdir -p ~/playbooks
+cd ~/playbooks
+read -s -p "Clave de Windows: " WIN_PASS; export WIN_PASS; echo
+
+# ----- notepad.yml -----
+---
+- name: Instalar Notepad++ en Windows
+  hosts: ansible2
+  tasks:
+    - name: Instalar Notepad++ con Chocolatey
+      chocolatey.chocolatey.win_chocolatey:
+        name: notepadplusplus
+        state: present
+
+# ----- nginx.yml -----
+---
+- name: Instalar NGINX en Linux
+  hosts: ansible1
+  become: true
+  tasks:
+    - name: Instalar NGINX
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+
+    - name: Iniciar y habilitar NGINX
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true
+
+# ----- ejecutar -----
+ansible-playbook notepad.yml --syntax-check
+ansible-playbook notepad.yml
+ansible-playbook nginx.yml --syntax-check
+ansible-playbook nginx.yml
+ansible ansible1 -a "systemctl is-active nginx"
+# Navegador: http://IP_LINUX

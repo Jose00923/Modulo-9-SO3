@@ -1,0 +1,32 @@
+PRACTICA 1 - INSTALACION DE WEBMIN (Red Hat)
+
+# Verificar sistema y red
+sudo dnf repolist
+ip a
+ping -c 3 google.com
+
+# Instalar Webmin
+curl -o webmin-setup-repo.sh https://raw.githubusercontent.com/webmin/webmin/master/webmin-setup-repo.sh
+sudo sh webmin-setup-repo.sh
+sudo dnf install -y webmin
+sudo systemctl enable --now webmin
+sudo systemctl status webmin
+
+# Firewall
+sudo firewall-cmd --permanent --add-port=10000/tcp
+sudo firewall-cmd --reload
+
+# Entrar desde el navegador: https://IP_SERVER:10000
+
+# Usuarios:     System > Users and Groups (crear y eliminar "prueba")
+id prueba
+# Servicios:    System > Bootup and Shutdown (Stop, Start, Restart de sshd)
+systemctl status sshd
+# Red:          Networking > Network Configuration > Network Interfaces (IP estatica)
+ip route
+cat /etc/resolv.conf
+# Software:     System > Software Package Updates / Software Packages (instalar y eliminar tree)
+tree --version
+# Archivos:     File Manager (editar y eliminar /root/demo.txt)
+echo "hola" | sudo tee /root/demo.txt
+# Monitoreo:    Dashboard, Running Processes, Disk and Network Filesystems

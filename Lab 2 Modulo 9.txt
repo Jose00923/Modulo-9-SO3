@@ -1,0 +1,71 @@
+PRACTICA 2 - VM EN DIGITALOCEAN CON TERRAFORM (Red Hat)
+
+# Instalar Terraform
+sudo yum install -y yum-utils
+sudo yum-config-manager --add-repo https://rpm.releases.hashicorp.com/RHEL/hashicorp.repo
+sudo yum -y install terraform
+terraform -version
+
+# Llave SSH
+ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519 -N ""
+cat ~/.ssh/id_ed25519.pub
+
+# Proyecto
+mkdir ~/terraform-do
+cd ~/terraform-do
+nano main.tf
+
+# ----- contenido de main.tf -----
+terraform {
+  required_providers {
+    digitalocean = {
+      source  = "digitalocean/digitalocean"
+      version = "~> 2.0"
+    }
+  }
+}
+
+variable "do_token" {
+  type      = string
+  sensitive = true
+}
+
+provider "digitalocean" {
+  token = var.do_token
+}
+
+resource "digitalocean_ssh_key" "server" {
+  name       = "ansible-server"
+  public_key = file(pathexpand("~/.ssh/id_ed25519.pub"))
+}
+
+resource "digitalocean_droplet" "os3vm" {
+  image    = "ubuntu-22-04-x64"
+  name     = "OS3vm"
+  region   = "nyc1"
+  size     = "s-1vcpu-1gb"
+  ssh_keys = [digitalocean_ssh_key.server.fingerprint]
+}
+
+output "ip" {
+  value = digitalocean_droplet.os3vm.ipv4_address
+}
+# ----- fin de main.tf -----
+
+# El token se escribe cuando lo pide (nunca se guarda en archivos)
+read -s -p "Token: " TF_VAR_do_token; export TF_VAR_do_token; echo
+
+terraform init
+terraform validate
+terraform plan
+terraform apply
+terraform output ip
+
+# Validar
+ssh root@IP_LINUX
+hostname
+cat /etc/os-release
+exit
+
+# Al terminar todas las practicas
+terraform destroy
